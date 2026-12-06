@@ -406,10 +406,13 @@ func TestToIntegerEdgeCases(t *testing.T) {
 
 // TestSliceCollectionEdgeCases tests SliceCollection edge cases
 func TestSliceCollectionEdgeCases(t *testing.T) {
-	// Test with non-slice, non-string collection
+	// A map yields [key, value] pairs, as Ruby iterates a Hash
 	result := SliceCollection(map[string]interface{}{"key": "value"}, 0, nil)
-	if len(result) != 0 {
-		t.Errorf("Expected empty result for map, got %d items", len(result))
+	if len(result) != 1 {
+		t.Fatalf("Expected 1 pair for map, got %v", result)
+	}
+	if pair, ok := result[0].([]interface{}); !ok || len(pair) != 2 || pair[0] != "key" || pair[1] != "value" {
+		t.Errorf("Expected [[key value]] for map, got %v", result)
 	}
 
 	// Test with empty array

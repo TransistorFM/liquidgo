@@ -137,9 +137,9 @@ func TestUnlessTagWithEmptyString(t *testing.T) {
 	var output strings.Builder
 	tag.RenderToOutputBuffer(ctx, &output)
 
-	// Empty string should render (unless renders when false/empty)
-	if output.String() != "content " {
-		t.Errorf("Expected output 'content ', got %q", output.String())
+	// Empty string is truthy, so unless renders nothing
+	if output.String() != "" {
+		t.Errorf("Expected empty output, got %q", output.String())
 	}
 }
 
