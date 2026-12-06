@@ -586,16 +586,14 @@ func (bb *BlockBody) renderNodeOptimized(node interface{}, context TagContext, o
 					results := renderMethod.Call([]reflect.Value{reflect.ValueOf(context)})
 					if len(results) > 0 {
 						renderResult := results[0].String()
-						if renderResult != "" {
-							if profiler {
-								ctx.Profiler().ProfileNode(ctx.TemplateName(), code, lineNumber, func() {
-									output.WriteString(renderResult)
-								})
-							} else {
+						if profiler {
+							ctx.Profiler().ProfileNode(ctx.TemplateName(), code, lineNumber, func() {
 								output.WriteString(renderResult)
-							}
-							return
+							})
+						} else {
+							output.WriteString(renderResult)
 						}
+						return
 					}
 				}
 			}
