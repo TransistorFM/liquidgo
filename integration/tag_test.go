@@ -85,3 +85,28 @@ func TestCustomTagsHaveADefaultRenderToOutputBufferMethodForBackwardsCompatibili
 		t.Errorf("Expected buf 'foohellobar', got %q", buf2)
 	}
 }
+
+// legacyTag implements the old *string RenderToOutputBuffer signature.
+type legacyTag struct {
+	*liquid.Tag
+}
+
+func (t *legacyTag) RenderToOutputBuffer(ctx liquid.TagContext, out *string) {
+	*out += "legacy"
+}
+
+func TestCustomTagWithLegacyStringBufferSignature(t *testing.T) {
+	env := liquid.NewEnvironment()
+	tags.RegisterStandardTags(env)
+	env.RegisterTag("legacy", tags.TagConstructor(func(name, markup string, pc liquid.ParseContextInterface) (interface{}, error) {
+		return &legacyTag{liquid.NewTag(name, markup, pc)}, nil
+	}))
+
+	tmpl, err := liquid.ParseTemplate(`a{% legacy %}b{% for i in (1..2) %}{% legacy %}{% endfor %}`, &liquid.TemplateOptions{Environment: env})
+	if err != nil {
+		t.Fatalf("ParseTemplate() error = %v", err)
+	}
+	if got := tmpl.Render(nil, nil); got != "alegacyblegacylegacy" {
+		t.Errorf("Expected 'alegacyblegacylegacy', got %q", got)
+	}
+}

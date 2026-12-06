@@ -1,6 +1,8 @@
 package integration
 
 import (
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/Notifuse/liquidgo/liquid"
@@ -379,5 +381,25 @@ func TestOutput_LinkTo(t *testing.T) {
 	output := tmpl.Render(ctx, &liquid.RenderOptions{})
 	if output != expected {
 		t.Errorf("Expected %q, got %q", expected, output)
+	}
+}
+
+func TestRenderAllocatesLinearlyInOutputSize(t *testing.T) {
+	env := liquid.NewEnvironment()
+	tags.RegisterStandardTags(env)
+	body := strings.Repeat("x", 100)
+	tmpl, err := liquid.ParseTemplate(`{% for i in (1..1000) %}`+body+`{% if i > 0 %}{{ i }}{% endif %}{% endfor %}`, &liquid.TemplateOptions{Environment: env})
+	if err != nil {
+		t.Fatalf("ParseTemplate() error = %v", err)
+	}
+	outLen := len(tmpl.Render(nil, nil))
+
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	tmpl.Render(nil, nil)
+	runtime.ReadMemStats(&after)
+
+	if allocated := after.TotalAlloc - before.TotalAlloc; allocated > uint64(20*outLen) {
+		t.Errorf("Render allocated %d bytes for %d bytes of output", allocated, outLen)
 	}
 }
