@@ -106,3 +106,30 @@ func (t *TestBlockTag2) Render(ctx liquid.TagContext) string {
 	// So result is "foo" + "hello" + "bar" = "foohellobar"
 	return "foo" + t.TestBlockTag.Render(ctx) + "bar"
 }
+
+// superRenderBlock overrides only Render and delegates to Block.Render (Ruby: super).
+type superRenderBlock struct {
+	*liquid.Block
+}
+
+func (s *superRenderBlock) Render(ctx liquid.TagContext) string {
+	return s.Block.Render(ctx)
+}
+
+func TestCustomBlockRenderOverrideRendersBodyOnce(t *testing.T) {
+	env := liquid.NewEnvironment()
+	tags.RegisterStandardTags(env)
+	env.RegisterTag("wrap", tags.TagConstructor(func(tagName, markup string, parseContext liquid.ParseContextInterface) (interface{}, error) {
+		return &superRenderBlock{Block: liquid.NewBlock(tagName, markup, parseContext)}, nil
+	}))
+
+	// Empty, non-blank output with a side effect; Ruby renders "1".
+	src := `{% wrap %}{% capture c %}{% increment n %}{% endcapture %}{% if false %}x{% endif %}{% endwrap %}{{ n }}`
+	tmpl, err := liquid.ParseTemplate(src, &liquid.TemplateOptions{Environment: env})
+	if err != nil {
+		t.Fatalf("ParseTemplate() error = %v", err)
+	}
+	if got := tmpl.Render(nil, nil); got != "1" {
+		t.Errorf("Expected %q, got %q", "1", got)
+	}
+}
