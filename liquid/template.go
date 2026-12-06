@@ -1,6 +1,7 @@
 package liquid
 
 import (
+	"strings"
 	"sync"
 	"unicode/utf8"
 )
@@ -302,11 +303,13 @@ func (t *Template) Render(assigns interface{}, options *RenderOptions) (output s
 	}
 
 	// Use output from options if provided
+	var buf strings.Builder
 	if options != nil && options.Output != nil {
-		output = *options.Output
+		buf.WriteString(*options.Output)
 	}
 
 	defer func() {
+		output = buf.String()
 		if r := recover(); r != nil {
 			// Handle Liquid errors by converting them to error messages
 			var err error
@@ -382,8 +385,8 @@ func (t *Template) Render(assigns interface{}, options *RenderOptions) (output s
 		}
 	}()
 
-	t.root.RenderToOutputBuffer(context, &output)
-	return output
+	t.root.RenderToOutputBuffer(context, &buf)
+	return buf.String()
 }
 
 // RenderOptions contains options for rendering a template.
@@ -404,7 +407,7 @@ func (t *Template) RenderBang(assigns interface{}, options *RenderOptions) strin
 }
 
 // RenderToOutputBuffer renders the template to the output buffer.
-func (t *Template) RenderToOutputBuffer(context TagContext, output *string) {
+func (t *Template) RenderToOutputBuffer(context TagContext, output *strings.Builder) {
 	if t.root == nil {
 		return
 	}
@@ -432,7 +435,10 @@ func (t *Template) RenderToOutputBuffer(context TagContext, output *string) {
 		t.root.RenderToOutputBuffer(context, output)
 	} else {
 		// Fallback: use Render method
-		_ = t.Render(context, &RenderOptions{Output: output})
+		s := output.String()
+		_ = t.Render(context, &RenderOptions{Output: &s})
+		output.Reset()
+		output.WriteString(s)
 	}
 }
 

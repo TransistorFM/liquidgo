@@ -46,13 +46,14 @@ func (rl *ResourceLimits) IncrementAssignScore(amount int) {
 }
 
 // IncrementWriteScore updates either render_length or assign_score based on whether writes are captured.
-func (rl *ResourceLimits) IncrementWriteScore(output string) {
+// outputLen is the current output length in bytes.
+func (rl *ResourceLimits) IncrementWriteScore(outputLen int) {
 	if rl.lastCaptureLength != nil {
-		captured := len([]byte(output))
+		captured := outputLen
 		increment := captured - *rl.lastCaptureLength
 		rl.lastCaptureLength = &captured
 		rl.IncrementAssignScore(increment)
-	} else if rl.renderLengthLimit != nil && len([]byte(output)) > *rl.renderLengthLimit {
+	} else if rl.renderLengthLimit != nil && outputLen > *rl.renderLengthLimit {
 		rl.raiseLimitsReached()
 	}
 }
