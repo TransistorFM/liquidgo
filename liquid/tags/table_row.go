@@ -2,7 +2,9 @@ package tags
 
 import (
 	"fmt"
+	"iter"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Notifuse/liquidgo/liquid"
@@ -143,9 +145,16 @@ func (t *TableRowTag) RenderToOutputBuffer(context liquid.TagContext, output *st
 		}
 	}
 
-	// Slice collection
-	segment := liquid.SliceCollection(collection, from, to)
-	length := len(segment)
+	// Slice collection; integer ranges are iterated lazily
+	var length int
+	var items iter.Seq[interface{}]
+	if r, ok := collection.(*liquid.Range); ok {
+		rangeSlice := liquid.NewRangeSlice(r, from, to, context.ResourceLimits())
+		length, items = rangeSlice.Len(), rangeSlice.All()
+	} else {
+		segment := liquid.SliceCollection(collection, from, to)
+		length, items = len(segment), slices.Values(segment)
+	}
 
 	// Calculate cols
 	var cols int
@@ -179,7 +188,7 @@ func (t *TableRowTag) RenderToOutputBuffer(context liquid.TagContext, output *st
 		ctx.Set("tablerowloop", tablerowloop)
 
 		// Iterate over segment
-		for _, item := range segment {
+		for item := range items {
 			// Set variable
 			ctx.Set(t.variableName, item)
 

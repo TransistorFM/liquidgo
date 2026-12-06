@@ -1,7 +1,9 @@
 package tags
 
 import (
+	"iter"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Notifuse/liquidgo/liquid"
@@ -191,17 +193,17 @@ func (f *ForTag) parseBody(tokenizer *liquid.Tokenizer, body *liquid.BlockBody) 
 
 // RenderToOutputBuffer renders the for tag.
 func (f *ForTag) RenderToOutputBuffer(context liquid.TagContext, output *strings.Builder) {
-	segment := f.collectionSegment(context)
+	length, items := f.collectionSegment(context)
 
-	if len(segment) == 0 {
+	if length == 0 {
 		f.renderElse(context, output)
 	} else {
-		f.renderSegment(context, output, segment)
+		f.renderSegment(context, output, length, items)
 	}
 }
 
-// collectionSegment gets the segment of the collection to iterate over.
-func (f *ForTag) collectionSegment(context liquid.TagContext) []interface{} {
+// collectionSegment returns the length and items of the segment of the collection to iterate over.
+func (f *ForTag) collectionSegment(context liquid.TagContext) (int, iter.Seq[interface{}]) {
 	registers := context.Registers()
 
 	// Get or create offsets map
@@ -243,17 +245,7 @@ func (f *ForTag) collectionSegment(context liquid.TagContext) []interface{} {
 	// Evaluate collection
 	collection := context.Evaluate(f.collectionName)
 	if collection == nil {
-		return []interface{}{}
-	}
-
-	// Convert Range to array if needed
-	if r, ok := collection.(*liquid.Range); ok {
-		// Convert range to array
-		arr := []interface{}{}
-		for i := r.Start; i <= r.End; i++ {
-			arr = append(arr, i)
-		}
-		collection = arr
+		return 0, nil
 	}
 
 	// Calculate to (limit)
@@ -269,6 +261,16 @@ func (f *ForTag) collectionSegment(context liquid.TagContext) []interface{} {
 		}
 	}
 
+	// Integer ranges are iterated lazily
+	if r, ok := collection.(*liquid.Range); ok {
+		rangeSlice := liquid.NewRangeSlice(r, from, to, context.ResourceLimits())
+		if f.reversed {
+			rangeSlice.Reverse()
+		}
+		offsets[f.name] = from + rangeSlice.Len()
+		return rangeSlice.Len(), rangeSlice.All()
+	}
+
 	// Slice collection
 	segment := liquid.SliceCollection(collection, from, to)
 
@@ -282,11 +284,11 @@ func (f *ForTag) collectionSegment(context liquid.TagContext) []interface{} {
 	// Store offset for continue
 	offsets[f.name] = from + len(segment)
 
-	return segment
+	return len(segment), slices.Values(segment)
 }
 
 // renderSegment renders the segment.
-func (f *ForTag) renderSegment(context liquid.TagContext, output *strings.Builder, segment []interface{}) {
+func (f *ForTag) renderSegment(context liquid.TagContext, output *strings.Builder, length int, items iter.Seq[interface{}]) {
 	registers := context.Registers()
 
 	// Get or create for_stack
@@ -302,8 +304,6 @@ func (f *ForTag) renderSegment(context liquid.TagContext, output *strings.Builde
 		forStack = []*liquid.ForloopDrop{}
 		registers.Set("for_stack", forStack)
 	}
-
-	length := len(segment)
 
 	// Get parent loop (if any)
 	var parentLoop *liquid.ForloopDrop
@@ -328,7 +328,7 @@ func (f *ForTag) renderSegment(context liquid.TagContext, output *strings.Builde
 
 		// Iterate over segment
 	forLoop:
-		for _, item := range segment {
+		for item := range items {
 			// Set variable
 			ctx.Set(f.variableName, item)
 
