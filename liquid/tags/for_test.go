@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -238,17 +239,17 @@ func TestForTagCollectionSegment(t *testing.T) {
 	ctx.Set("array", []interface{}{1, 2, 3})
 
 	// Test collectionSegment with simple array
-	segment := tag.collectionSegment(ctx)
-	if len(segment) != 3 {
-		t.Errorf("Expected segment length 3, got %d", len(segment))
+	length, _ := tag.collectionSegment(ctx)
+	if length != 3 {
+		t.Errorf("Expected segment length 3, got %d", length)
 	}
 
 	// Test with nil collection
 	ctx2 := liquid.NewContext()
 	ctx2.Set("array", nil)
-	segment2 := tag.collectionSegment(ctx2)
-	if len(segment2) != 0 {
-		t.Errorf("Expected empty segment for nil collection, got %d", len(segment2))
+	length2, _ := tag.collectionSegment(ctx2)
+	if length2 != 0 {
+		t.Errorf("Expected empty segment for nil collection, got %d", length2)
 	}
 
 	// Test with offset:continue
@@ -259,16 +260,16 @@ func TestForTagCollectionSegment(t *testing.T) {
 	registers := ctx3.Registers()
 	forMap := map[string]interface{}{tag3.name: 1}
 	registers.Set("for", forMap)
-	segment3 := tag3.collectionSegment(ctx3)
-	_ = segment3 // Should start from offset 1
+	length3, _ := tag3.collectionSegment(ctx3)
+	_ = length3 // Should start from offset 1
 
 	// Test with limit
 	tag4, _ := NewForTag("for", "item in array limit:2", pc)
 	ctx4 := liquid.NewContext()
 	ctx4.Set("array", []interface{}{1, 2, 3, 4, 5})
-	segment4 := tag4.collectionSegment(ctx4)
-	if len(segment4) != 2 {
-		t.Errorf("Expected segment length 2 with limit, got %d", len(segment4))
+	length4, _ := tag4.collectionSegment(ctx4)
+	if length4 != 2 {
+		t.Errorf("Expected segment length 2 with limit, got %d", length4)
 	}
 }
 
@@ -292,7 +293,7 @@ func TestForTagRenderSegment(t *testing.T) {
 
 	// Test renderSegment
 	segment := []interface{}{1, 2, 3}
-	tag.renderSegment(ctx, &output, segment)
+	tag.renderSegment(ctx, &output, len(segment), slices.Values(segment))
 	expected := "1 2 3 "
 	if output.String() != expected {
 		t.Errorf("Expected %q, got %q", expected, output.String())
@@ -484,10 +485,10 @@ func TestForTagCollectionSegmentInvalidOffsetsMap(t *testing.T) {
 	registers := ctx.Registers()
 	registers.Set("for", "not_a_map")
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should handle gracefully and create new map
-	if len(segment) != 3 {
-		t.Errorf("Expected segment length 3, got %d", len(segment))
+	if length != 3 {
+		t.Errorf("Expected segment length 3, got %d", length)
 	}
 }
 
@@ -507,10 +508,10 @@ func TestForTagCollectionSegmentContinueWithNonInt(t *testing.T) {
 	forMap := map[string]interface{}{tag.name: "not_an_int"}
 	registers.Set("for", forMap)
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should start from 0 when offset is not an int
-	if len(segment) != 3 {
-		t.Errorf("Expected segment length 3, got %d", len(segment))
+	if length != 3 {
+		t.Errorf("Expected segment length 3, got %d", length)
 	}
 }
 
@@ -527,10 +528,10 @@ func TestForTagCollectionSegmentWithNilFromValue(t *testing.T) {
 	ctx.Set("array", []interface{}{1, 2, 3})
 	ctx.Set("nil_var", nil)
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should default to from = 0
-	if len(segment) != 3 {
-		t.Errorf("Expected segment length 3, got %d", len(segment))
+	if length != 3 {
+		t.Errorf("Expected segment length 3, got %d", length)
 	}
 }
 
@@ -546,10 +547,10 @@ func TestForTagCollectionSegmentWithInvalidFromValue(t *testing.T) {
 	ctx.Set("array", []interface{}{1, 2, 3})
 	ctx.Set("invalid_var", map[string]interface{}{"not": "an_int"})
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should default to from = 0 when ToInteger fails
-	if len(segment) != 3 {
-		t.Errorf("Expected segment length 3, got %d", len(segment))
+	if length != 3 {
+		t.Errorf("Expected segment length 3, got %d", length)
 	}
 }
 
@@ -565,10 +566,10 @@ func TestForTagCollectionSegmentWithRange(t *testing.T) {
 	// Set Range as collection
 	ctx.Set("range", &liquid.Range{Start: 1, End: 5})
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should convert range to array [1, 2, 3, 4, 5]
-	if len(segment) != 5 {
-		t.Errorf("Expected segment length 5, got %d", len(segment))
+	if length != 5 {
+		t.Errorf("Expected segment length 5, got %d", length)
 	}
 }
 
@@ -584,10 +585,10 @@ func TestForTagCollectionSegmentWithNilLimitValue(t *testing.T) {
 	ctx.Set("array", []interface{}{1, 2, 3, 4, 5})
 	ctx.Set("nil_var", nil)
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should use all items when limit is nil
-	if len(segment) != 5 {
-		t.Errorf("Expected segment length 5, got %d", len(segment))
+	if length != 5 {
+		t.Errorf("Expected segment length 5, got %d", length)
 	}
 }
 
@@ -603,10 +604,10 @@ func TestForTagCollectionSegmentWithInvalidLimitValue(t *testing.T) {
 	ctx.Set("array", []interface{}{1, 2, 3, 4, 5})
 	ctx.Set("invalid_var", map[string]interface{}{"not": "an_int"})
 
-	segment := tag.collectionSegment(ctx)
+	length, _ := tag.collectionSegment(ctx)
 	// Should use all items when ToInteger fails
-	if len(segment) != 5 {
-		t.Errorf("Expected segment length 5, got %d", len(segment))
+	if length != 5 {
+		t.Errorf("Expected segment length 5, got %d", length)
 	}
 }
 
@@ -634,7 +635,7 @@ func TestForTagRenderSegmentInvalidForStack(t *testing.T) {
 
 	var output strings.Builder
 	segment := []interface{}{1, 2, 3}
-	tag.renderSegment(ctx, &output, segment)
+	tag.renderSegment(ctx, &output, len(segment), slices.Values(segment))
 	// Should handle gracefully and create new stack
 	expected := "1 2 3 "
 	if output.String() != expected {
@@ -668,7 +669,7 @@ func TestForTagRenderSegmentWithParentLoop(t *testing.T) {
 
 	var output strings.Builder
 	segment := []interface{}{1, 2, 3}
-	tag.renderSegment(ctx, &output, segment)
+	tag.renderSegment(ctx, &output, len(segment), slices.Values(segment))
 	// Should use parent loop
 	expected := "1 2 3 "
 	if output.String() != expected {
@@ -706,7 +707,7 @@ func TestForTagRenderSegmentWithBreakInterrupt(t *testing.T) {
 
 	var output strings.Builder
 	segment := []interface{}{1, 2, 3}
-	tag.renderSegment(ctx, &output, segment)
+	tag.renderSegment(ctx, &output, len(segment), slices.Values(segment))
 	// Should break after rendering item 2 and detecting break in if statement
 	// Output: "1 " (item 1 + space) + "2" (item 2, then break before space)
 	expected := "1 2"
@@ -737,7 +738,7 @@ func TestForTagRenderSegmentWithContinueInterrupt(t *testing.T) {
 
 	var output strings.Builder
 	segment := []interface{}{1, 2, 3}
-	tag.renderSegment(ctx, &output, segment)
+	tag.renderSegment(ctx, &output, len(segment), slices.Values(segment))
 	// Should skip item 2, output should contain "1" and "3" but not "2"
 	expected := "1 3 "
 	if output.String() != expected {
@@ -769,7 +770,7 @@ func TestForTagRenderSegmentStackPopping(t *testing.T) {
 
 	var output strings.Builder
 	segment := []interface{}{1, 2}
-	tag.renderSegment(ctx, &output, segment)
+	tag.renderSegment(ctx, &output, len(segment), slices.Values(segment))
 
 	// Verify stack was popped back to initial state
 	finalStack := registers.Get("for_stack")

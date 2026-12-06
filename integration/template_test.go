@@ -255,7 +255,8 @@ func TestResourceLimitsRenderScore(t *testing.T) {
 		t.Error("Expected resource limits to be reached")
 	}
 
-	limit = 200
+	// 1 node + 100 range items + 100 loop bodies
+	limit = 201
 	tmpl.SetResourceLimits(liquid.NewResourceLimits(liquid.ResourceLimitsConfig{
 		RenderScoreLimit: &limit,
 	}))

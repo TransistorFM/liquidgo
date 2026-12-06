@@ -45,6 +45,7 @@ than once.
 | `sum`, `abs` | returned Floats for Integer input, so `{{ posts \| sum: 'n' }}` rendered `43.0` |
 | strict parse | accepted `\| truncate:` and trailing commas; a colon promises an argument |
 | `{% for %}` | **a map rendered nothing at all** — Ruby iterates a Hash as `[key, value]` pairs |
+| `{% for %}`, `{% tablerow %}` | an integer range was built as a slice before any limit was counted; Ruby 5.14 iterates it lazily and charges one render score point per item |
 
 ## Additions
 
