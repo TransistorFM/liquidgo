@@ -648,9 +648,9 @@ func TestIfTagRenderToOutputBufferEmptyStringCondition(t *testing.T) {
 	ctx := liquid.NewContext()
 	var output strings.Builder
 	tag.RenderToOutputBuffer(ctx, &output)
-	// Empty string should be falsy
-	if output.String() != "" {
-		t.Errorf("Expected empty output for empty string condition, got %q", output.String())
+	// Empty string is truthy; only nil and false are falsy
+	if output.String() != "content " {
+		t.Errorf("Expected 'content ' for empty string condition, got %q", output.String())
 	}
 }
 

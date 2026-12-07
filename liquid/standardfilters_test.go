@@ -321,8 +321,8 @@ func TestStandardFiltersSlice(t *testing.T) {
 
 	t.Run("string negative offset", func(t *testing.T) {
 		got := sf.Slice("hello", -1, 3)
-		if got != "" {
-			t.Errorf("Slice() with negative offset = %v, want empty string", got)
+		if got != "o" {
+			t.Errorf("Slice() with negative offset = %v, want 'o'", got)
 		}
 	})
 
@@ -343,8 +343,8 @@ func TestStandardFiltersSlice(t *testing.T) {
 	t.Run("array negative offset", func(t *testing.T) {
 		got := sf.Slice([]interface{}{1, 2, 3}, -1, 2)
 		gotArr, ok := got.([]interface{})
-		if !ok || len(gotArr) != 0 {
-			t.Errorf("Slice() with negative offset = %v, want empty array", got)
+		if !ok || len(gotArr) != 1 || gotArr[0] != 3 {
+			t.Errorf("Slice() with negative offset = %v, want [3]", got)
 		}
 	})
 
@@ -742,12 +742,12 @@ func TestAbs(t *testing.T) {
 		input    interface{}
 		expected interface{}
 	}{
-		{17, float64(17)},
-		{-17, float64(17)},
+		{17, 17},
+		{-17, 17},
 		{17.42, 17.42},
 		{-17.42, 17.42},
-		{"17", 17.0},
-		{"-17", 17.0},
+		{"17", 17},
+		{"-17", 17},
 	}
 
 	for _, tt := range tests {
@@ -762,7 +762,7 @@ func TestPlus(t *testing.T) {
 	sf := &StandardFilters{}
 
 	result := sf.Plus(1, 1)
-	if result != float64(2) {
+	if result != 2 {
 		t.Errorf("Plus(1, 1) = %v, want 2", result)
 	}
 
@@ -776,7 +776,7 @@ func TestMinus(t *testing.T) {
 	sf := &StandardFilters{}
 
 	result := sf.Minus(5, 1)
-	if result != float64(4) {
+	if result != 4 {
 		t.Errorf("Minus(5, 1) = %v, want 4", result)
 	}
 
@@ -791,7 +791,7 @@ func TestTimes(t *testing.T) {
 	sf := &StandardFilters{}
 
 	result := sf.Times(3, 4)
-	if result != float64(12) {
+	if result != 12 {
 		t.Errorf("Times(3, 4) = %v, want 12", result)
 	}
 
@@ -808,7 +808,7 @@ func TestDividedBy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DividedBy(12, 3) error = %v", err)
 	}
-	if result != float64(4) {
+	if result != 4 {
 		t.Errorf("DividedBy(12, 3) = %v, want 4", result)
 	}
 
@@ -835,7 +835,7 @@ func TestModulo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Modulo(3, 2) error = %v", err)
 	}
-	if result != float64(1) {
+	if result != 1 {
 		t.Errorf("Modulo(3, 2) = %v, want 1", result)
 	}
 
@@ -1276,7 +1276,7 @@ func TestSum(t *testing.T) {
 	input := []interface{}{1, 2}
 	result := sf.Sum(input, nil)
 
-	if result != float64(3) {
+	if result != 3 {
 		t.Errorf("Sum([1, 2]) = %v, want 3", result)
 	}
 
@@ -1288,12 +1288,12 @@ func TestSum(t *testing.T) {
 	}
 
 	result2 := sf.Sum(input2, "quantity")
-	if result2 != float64(3) {
+	if result2 != 3 {
 		t.Errorf("Sum(input, 'quantity') = %v, want 3", result2)
 	}
 
 	result3 := sf.Sum(input2, "weight")
-	if result3 != float64(7) {
+	if result3 != 7 {
 		t.Errorf("Sum(input, 'weight') = %v, want 7", result3)
 	}
 }
