@@ -2,7 +2,6 @@ package liquid
 
 import (
 	"encoding/base64"
-	"html"
 	"math"
 	"net/url"
 	"reflect"
@@ -10,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // StandardFilters provides standard filter implementations.
@@ -25,7 +25,7 @@ func (sf *StandardFilters) Size(input interface{}) interface{} {
 	}
 	switch v := input.(type) {
 	case string:
-		return len(v)
+		return utf8.RuneCountInString(v)
 	case []interface{}:
 		return len(v)
 	case map[string]interface{}:
@@ -68,8 +68,18 @@ func (sf *StandardFilters) Escape(input interface{}) string {
 	if input == nil {
 		return ""
 	}
-	return html.EscapeString(ToS(input, nil))
+	return htmlEscape.Replace(ToS(input, nil))
 }
+
+// htmlEscape is Ruby Liquid's HTML_ESCAPE table. html.EscapeString differs: it
+// writes " as &#34;.
+var htmlEscape = strings.NewReplacer(
+	"&", "&amp;",
+	">", "&gt;",
+	"<", "&lt;",
+	`"`, "&quot;",
+	"'", "&#39;",
+)
 
 // H is an alias for Escape.
 func (sf *StandardFilters) H(input interface{}) string {
@@ -77,8 +87,9 @@ func (sf *StandardFilters) H(input interface{}) string {
 }
 
 // EscapeOnce escapes a string without changing characters that have already been escaped.
-// escapeOnceEntity matches an already-escaped HTML entity.
-var escapeOnceEntity = regexp.MustCompile(`&(?:[a-zA-Z]+|#[0-9]+|#[xX][0-9a-fA-F]+);`)
+// escapeOnceEntity matches an already-escaped HTML entity. Like Ruby's
+// HTML_ESCAPE_ONCE_REGEXP it leaves out hex ones, so &#x27; is escaped again.
+var escapeOnceEntity = regexp.MustCompile(`&(?:[a-zA-Z]+|#[0-9]+);`)
 
 func (sf *StandardFilters) EscapeOnce(input interface{}) string {
 	s := ToS(input, nil)
@@ -89,11 +100,11 @@ func (sf *StandardFilters) EscapeOnce(input interface{}) string {
 	var b strings.Builder
 	last := 0
 	for _, m := range escapeOnceEntity.FindAllStringIndex(s, -1) {
-		b.WriteString(html.EscapeString(s[last:m[0]]))
+		b.WriteString(htmlEscape.Replace(s[last:m[0]]))
 		b.WriteString(s[m[0]:m[1]])
 		last = m[1]
 	}
-	b.WriteString(html.EscapeString(s[last:]))
+	b.WriteString(htmlEscape.Replace(s[last:]))
 	return b.String()
 }
 
