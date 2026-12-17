@@ -2,7 +2,6 @@ package liquid
 
 import (
 	"encoding/base64"
-	"html"
 	"math"
 	"net/url"
 	"reflect"
@@ -69,15 +68,18 @@ func (sf *StandardFilters) Escape(input interface{}) string {
 	if input == nil {
 		return ""
 	}
-	return escapeHTML(ToS(input, nil))
+	return htmlEscape.Replace(ToS(input, nil))
 }
 
-// escapeHTML matches Ruby's CGI.escapeHTML, which writes " as &quot; where Go
-// writes &#34;. EscapeString turns a literal "&#34;" into "&amp;#34;", so the
-// swap can't touch input text.
-func escapeHTML(s string) string {
-	return strings.ReplaceAll(html.EscapeString(s), "&#34;", "&quot;")
-}
+// htmlEscape is Ruby Liquid's HTML_ESCAPE table. html.EscapeString differs: it
+// writes " as &#34;.
+var htmlEscape = strings.NewReplacer(
+	"&", "&amp;",
+	">", "&gt;",
+	"<", "&lt;",
+	`"`, "&quot;",
+	"'", "&#39;",
+)
 
 // H is an alias for Escape.
 func (sf *StandardFilters) H(input interface{}) string {
@@ -85,8 +87,9 @@ func (sf *StandardFilters) H(input interface{}) string {
 }
 
 // EscapeOnce escapes a string without changing characters that have already been escaped.
-// escapeOnceEntity matches an already-escaped HTML entity.
-var escapeOnceEntity = regexp.MustCompile(`&(?:[a-zA-Z]+|#[0-9]+|#[xX][0-9a-fA-F]+);`)
+// escapeOnceEntity matches an already-escaped HTML entity. Like Ruby's
+// HTML_ESCAPE_ONCE_REGEXP it leaves out hex ones, so &#x27; is escaped again.
+var escapeOnceEntity = regexp.MustCompile(`&(?:[a-zA-Z]+|#[0-9]+);`)
 
 func (sf *StandardFilters) EscapeOnce(input interface{}) string {
 	s := ToS(input, nil)
@@ -97,11 +100,11 @@ func (sf *StandardFilters) EscapeOnce(input interface{}) string {
 	var b strings.Builder
 	last := 0
 	for _, m := range escapeOnceEntity.FindAllStringIndex(s, -1) {
-		b.WriteString(escapeHTML(s[last:m[0]]))
+		b.WriteString(htmlEscape.Replace(s[last:m[0]]))
 		b.WriteString(s[m[0]:m[1]])
 		last = m[1]
 	}
-	b.WriteString(escapeHTML(s[last:]))
+	b.WriteString(htmlEscape.Replace(s[last:]))
 	return b.String()
 }
 

@@ -46,6 +46,13 @@ func TestEscapeWritesQuotEntity(t *testing.T) {
 	assertRender(t, `{{ lit | escape_once }}`, "&#34;", data)
 }
 
+// Ruby's HTML_ESCAPE_ONCE_REGEXP only knows named and decimal entities, so a hex
+// one is escaped again.
+func TestEscapeOnceReescapesHexEntities(t *testing.T) {
+	data := map[string]interface{}{"s": "&#x27; &#X3C; &#39; &amp;"}
+	assertRender(t, `{{ s | escape_once }}`, "&amp;#x27; &amp;#X3C; &#39; &amp;", data)
+}
+
 // Ruby's String#size counts characters; this counted bytes, so "café" was 5.
 func TestStringSizeCountsCharacters(t *testing.T) {
 	data := map[string]interface{}{"s": "café", "j": "日本語", "m": "Podcast 🎙"}
