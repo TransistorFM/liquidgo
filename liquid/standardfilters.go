@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // StandardFilters provides standard filter implementations.
@@ -25,7 +26,7 @@ func (sf *StandardFilters) Size(input interface{}) interface{} {
 	}
 	switch v := input.(type) {
 	case string:
-		return len(v)
+		return utf8.RuneCountInString(v)
 	case []interface{}:
 		return len(v)
 	case map[string]interface{}:
@@ -68,7 +69,14 @@ func (sf *StandardFilters) Escape(input interface{}) string {
 	if input == nil {
 		return ""
 	}
-	return html.EscapeString(ToS(input, nil))
+	return escapeHTML(ToS(input, nil))
+}
+
+// escapeHTML matches Ruby's CGI.escapeHTML, which writes " as &quot; where Go
+// writes &#34;. EscapeString turns a literal "&#34;" into "&amp;#34;", so the
+// swap can't touch input text.
+func escapeHTML(s string) string {
+	return strings.ReplaceAll(html.EscapeString(s), "&#34;", "&quot;")
 }
 
 // H is an alias for Escape.
@@ -89,11 +97,11 @@ func (sf *StandardFilters) EscapeOnce(input interface{}) string {
 	var b strings.Builder
 	last := 0
 	for _, m := range escapeOnceEntity.FindAllStringIndex(s, -1) {
-		b.WriteString(html.EscapeString(s[last:m[0]]))
+		b.WriteString(escapeHTML(s[last:m[0]]))
 		b.WriteString(s[m[0]:m[1]])
 		last = m[1]
 	}
-	b.WriteString(html.EscapeString(s[last:]))
+	b.WriteString(escapeHTML(s[last:]))
 	return b.String()
 }
 

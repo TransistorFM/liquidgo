@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 var (
@@ -344,12 +345,17 @@ func (vl *VariableLookup) Evaluate(context *Context) interface{} {
 							continue
 						}
 					}
+					// Ruby Hash#size; no first/last, as Go maps lose insertion order.
+					if v.Kind() == reflect.Map && keyStr == "size" {
+						obj = v.Len()
+						continue
+					}
 				}
 				// Command methods for strings
 				if str, ok := obj.(string); ok {
 					switch keyStr {
 					case "size":
-						obj = len(str)
+						obj = utf8.RuneCountInString(str)
 						continue
 					case "empty":
 						obj = str == ""

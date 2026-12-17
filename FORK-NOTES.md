@@ -46,6 +46,9 @@ than once.
 | strict parse | accepted `\| truncate:` and trailing commas; a colon promises an argument |
 | `{% for %}` | **a map rendered nothing at all** — Ruby iterates a Hash as `[key, value]` pairs |
 | `{% for %}`, `{% tablerow %}` | an integer range was built as a slice before any limit was counted; Ruby 5.14 iterates it lazily and charges one render score point per item |
+| `escape`, `h`, `escape_once` | wrote `"` as `&#34;`; Ruby's `CGI.escapeHTML` writes `&quot;` |
+| `.size` | `{{ hash.size }}` was nil; Ruby gives the key count (a real `size` key still wins) |
+| `size` | string `.size` and `\| size` counted bytes, so `"café"` was 5, not 4 |
 
 ## Additions
 
@@ -77,6 +80,8 @@ test it contradicts.
 | `contains` on arrays | String elements substring-matched | Exact match for strings (Ruby `Array#include?`) | `parity/contains_test.go` |
 | Value output | Arrays rendered as `[1, 2, 3]`; floats not Ruby-formatted | Join arrays; Ruby float formatting (`9.0`, `1.0e+15`) | `parity/value_rendering_test.go` |
 | `for` over a map | A map rendered nothing | Iterate `[key, value]` pairs (sorted; `liquid.OrderedKeys` for insertion order) | `parity/hash_iteration_test.go` |
+| `escape` quotes | `escape`, `h` and `escape_once` wrote `"` as `&#34;` | Swap Go's `&#34;` for `&quot;` after `html.EscapeString` | `TestEscapeWritesQuotEntity` |
+| `size` | `{{ hash.size }}` was nil; string size counted bytes | `.size` on any map kind; count runes in `.size` and `\| size` | `TestHashSizeCountsKeys`, `TestStringSizeCountsCharacters` |
 | `ContextualFilter` | Custom filters couldn't see the render context | Per-render copy via `WithContext` | `TestContextualFilterSeesRenderRegisters` |
 | Filter errors | Errors returned by filters were dropped | Raise them; render as `Liquid error: …` | `TestFilterErrorsRenderAsLiquidErrors` |
 

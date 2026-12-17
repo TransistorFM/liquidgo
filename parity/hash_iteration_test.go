@@ -26,3 +26,20 @@ func TestForIteratesMapsAsKeyValuePairs(t *testing.T) {
 	// forloop metadata must reflect the real size
 	assertRender(t, `{% for pair in links %}{{ forloop.length }}{% break %}{% endfor %}`, "3", data)
 }
+
+// Ruby's Hash#size gives the key count; `{{ hash.size }}` returned nil here.
+// A real "size" key still wins over the method.
+func TestHashSizeCountsKeys(t *testing.T) {
+	data := map[string]interface{}{
+		"h":     map[string]interface{}{"a": 1, "b": 2, "c": 3},
+		"typed": map[string]string{"a": "1", "b": "2", "c": "3"},
+		"e":     map[string]interface{}{},
+		"sk":    map[string]interface{}{"size": "big", "x": 1},
+	}
+	assertRender(t, `{{ h.size }}`, "3", data)
+	assertRender(t, `{{ typed.size }}`, "3", data)
+	assertRender(t, `{{ e.size }}`, "0", data)
+	assertRender(t, `{{ sk.size }}`, "big", data)
+	assertRender(t, `{% if h.size > 0 %}yes{% else %}no{% endif %}`, "yes", data)
+	assertRender(t, `{% if e.size > 0 %}yes{% else %}no{% endif %}`, "no", data)
+}

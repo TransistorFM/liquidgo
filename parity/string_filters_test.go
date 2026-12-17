@@ -34,3 +34,25 @@ func TestSliceHandlesNegativeOffsets(t *testing.T) {
 	assertRender(t, `{{ "日本語" | slice: 1, 2 }}`, "本語", nil)
 	assertRender(t, `{{ "hello" | slice: -99, 2 }}`, "", nil)
 }
+
+// Ruby's CGI.escapeHTML writes " as &quot;; Go's html.EscapeString writes &#34;.
+func TestEscapeWritesQuotEntity(t *testing.T) {
+	data := map[string]interface{}{"q": `Say "hi" & <b>'x'</b>`, "lit": "&#34;"}
+	want := "Say &quot;hi&quot; &amp; &lt;b&gt;&#39;x&#39;&lt;/b&gt;"
+	assertRender(t, `{{ q | escape }}`, want, data)
+	assertRender(t, `{{ q | h }}`, want, data)
+	assertRender(t, `{{ q | escape_once }}`, want, data)
+	assertRender(t, `{{ lit | escape }}`, "&amp;#34;", data)
+	assertRender(t, `{{ lit | escape_once }}`, "&#34;", data)
+}
+
+// Ruby's String#size counts characters; this counted bytes, so "café" was 5.
+func TestStringSizeCountsCharacters(t *testing.T) {
+	data := map[string]interface{}{"s": "café", "j": "日本語", "m": "Podcast 🎙"}
+	assertRender(t, `{{ s.size }}`, "4", data)
+	assertRender(t, `{{ s | size }}`, "4", data)
+	assertRender(t, `{{ j.size }}`, "3", data)
+	assertRender(t, `{{ j | size }}`, "3", data)
+	assertRender(t, `{{ m.size }}`, "9", data)
+	assertRender(t, `{{ m | size }}`, "9", data)
+}
